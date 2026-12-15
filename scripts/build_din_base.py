@@ -8,7 +8,9 @@ stl/wesp32-case-din-plate.3mf (base + lid; 3MF files are git-ignored).
     python scripts/build_din_base.py
 
 Coordinates (mm): origin at the corner of the original shell.
-  x  0 = Ethernet wall (points DOWN when mounted), 90.2 = opposite wall (UP)
+  x  0 = Ethernet wall (points DOWN when mounted), 90.2 = opposite wall (UP).
+     The fixed hook is at the top and the sliding latch at the bottom, with its
+     release tab below the case, the same way round as the UniFi DIN clips.
   y  along the DIN rail
   z  0 = underside of the original 3 mm floor; the DIN mount is below it
 """
@@ -24,15 +26,21 @@ E = 0.01                 # overlap so unions fuse cleanly
 # --- DIN rail mount (EN 60715 35 mm top-hat rail) ---------------------------
 DEPTH = 5.6              # how far the mount reaches behind the rail face (whole 0.2 mm layers)
 # Rail spacing copied from the USW-Flex DIN clip, whose fit test printed and latched well.
-X_LO, X_HI = 11.0, 46.5  # rail channel: 35 mm rail + 0.25 each side
-LEDGE = 3.0              # fixed hook reach under the rail's lower lip: flat 1.6, then a chamfer
+CHANNEL = 35.5           # rail channel: 35 mm rail + 0.25 each side
+TOP_GAP = 30.0           # top edge of the rail to the top end of the case
+LEDGE = 3.0              # fixed hook reach behind the rail's top lip: flat 1.6, then a chamfer
 SLOT = 1.4               # slot height for the 1 mm lip
-BITE = 1.8               # how far the latch reaches behind the rail's upper lip
-HOOK_TIP = X_HI - 0.25 - BITE
+SAG = 0.2                # channel ceiling raised one layer: the floor bridges the channel
+                         # and sags, which made the first print a little tight on the rail
+BITE = 1.8               # how far the latch reaches behind the rail's bottom lip
+TAB_DROP = 60.0          # tab end below the rail centre, level with the UniFi clips' tabs
+# Back of the case near the top end, cut away so it clears the wall while tilting on:
+# (distance from the top end, height above the back face)
+RELIEF = [(-1, 2.8), (18, 0)]
 GAP_XY, GAP_Z = 0.8, 0.8   # print-in-place clearances
 Y_MID = 31.3
 SPRING_T = 1.2
-# Ceilings step up (springs, then latch, then rail channel at 0) so the slicer sees
+# Ceilings step up (springs, then latch, then rail channel at SAG) so the slicer sees
 # three short bridges instead of one 79 mm one that would sag onto the latch.
 Z_GUIDE, Z_SPRING = -0.4, -0.8
 
@@ -86,39 +94,55 @@ def load_parts():
     return parts
 
 
+def mirror_x(m, length):
+    """Mirror end for end along the case."""
+    m = m.copy()
+    m.vertices[:, 0] = length - m.vertices[:, 0]
+    m.invert()
+    return m
+
+
 def din_mount(shell):
     s = shell.section(plane_origin=[0, 0, 0.5], plane_normal=[0, 0, 1])
     outline = Polygon(max(s.discrete, key=len)[:, :2]).buffer(0)
     length = outline.bounds[2]
     slab = prism(outline, "z", -DEPTH, E)
 
+    # Built measuring from the TOP end (u = length - x), then mirrored onto the case:
+    # fixed hook, rail channel, latch and springs, then the tab past the Ethernet end.
+    lo = TOP_GAP - (CHANNEL - 35) / 2
+    hi = lo + CHANNEL
+    tip = hi - (CHANNEL - 35) / 2 - BITE
+    tab_end = TOP_GAP + 17.5 + TAB_DROP
+
     # rail channel, leaving the fixed hook; the slot widens so the rail can tilt in
-    channel = prism([(X_LO, 0), (X_HI, 0), (X_HI, -DEPTH - 1), (X_LO + LEDGE, -DEPTH - 1),
-                     (X_LO + LEDGE, -SLOT - 0.8), (X_LO + 1.6, -SLOT), (X_LO, -SLOT)], "y", -1, 64)
-    # relieve the bottom edge so it clears the wall while tilting on
-    relief = prism([(-1, -DEPTH - 1), (2.5, -DEPTH - 1), (-1, -DEPTH + 2.5)], "y", -1, 64)
+    channel = prism([(lo, SAG), (hi, SAG), (hi, -DEPTH - 1), (lo + LEDGE, -DEPTH - 1),
+                     (lo + LEDGE, -SLOT - 0.8), (lo + 1.6, -SLOT), (lo, -SLOT), (lo, SAG)], "y", -1, 64)
+    relief = prism([(RELIEF[0][0], -DEPTH - 1), (RELIEF[1][0], -DEPTH - 1)]
+                   + [(u, -DEPTH + h) for u, h in RELIEF[::-1]], "y", -1, 64)
 
     # sliding latch: wider at the top so it cannot fall out of its 45 degree guide
     b, t, z0, z1 = 5.5, 8.3, -DEPTH, -4.6
     prof = [(b, z0), (b, z1), (t, z1 + t - b), (t, Z_GUIDE - GAP_Z)]
     slider = prism([(Y_MID + y, z) for y, z in prof] + [(Y_MID - y, z) for y, z in prof[::-1]],
-                   "x", HOOK_TIP, length + 2)
+                   "x", tip, length + 2)
     g = GAP_XY
     gprof = [(b + g, z0 - 1), (b + g, z1), (t + g, z1 + t - b), (t + g, Z_GUIDE)]
     guide = prism([(Y_MID + y, z) for y, z in gprof] + [(Y_MID - y, z) for y, z in gprof[::-1]],
-                  "x", X_HI - 1, length + 5)
+                  "x", hi - 1, length + 5)
     # hook: 1 mm lip slides in above it, 45 degree cam pushes it back when snapping on
     slider = cut(slider,
-                 block((HOOK_TIP - 1, X_HI + 0.4), (0, 63), (-SLOT, 1)),
-                 prism([(HOOK_TIP - 1, -DEPTH - 1), (HOOK_TIP - 1, -2.2), (HOOK_TIP, -2.2),
-                        (HOOK_TIP + 3.3, -DEPTH), (HOOK_TIP + 3.3, -DEPTH - 1)], "y", 0, 63))
-    # pull tab with a screwdriver slot, sticking out of the top of the case
-    tab = cut(block((length + 1, length + 9), (Y_MID - t, Y_MID + t), (-DEPTH, Z_GUIDE - GAP_Z)),
-              block((length + 3.5, length + 6.5), (Y_MID - 4, Y_MID + 4), (-9, 1)))
+                 block((tip - 1, hi + 0.4), (0, 63), (-SLOT, 1)),
+                 prism([(tip - 1, -DEPTH - 1), (tip - 1, -2.2), (tip, -2.2),
+                        (tip + 3.3, -DEPTH), (tip + 3.3, -DEPTH - 1)], "y", 0, 63))
+    # pull tab with a screwdriver slot, sticking out below the Ethernet end
+    tab = cut(block((length + 1, tab_end), (Y_MID - t, Y_MID + t), (-DEPTH, Z_GUIDE - GAP_Z)),
+              block((tab_end - 5.5, tab_end - 2.5), (Y_MID - 4, Y_MID + 4), (-9, 1)))
 
     # folded springs either side of the latch
-    xb, xa, wall = 51.7, 55.5, X_HI + 4
-    pocket = block((wall, 59.5), (Y_MID - 28.2 - GAP_XY, Y_MID + 28.2 + GAP_XY), (-DEPTH - 1, Z_SPRING))
+    wall = hi + 4
+    xb, xa = wall + 1.2, wall + 5.0
+    pocket = block((wall, wall + 9), (Y_MID - 28.2 - GAP_XY, Y_MID + 28.2 + GAP_XY), (-DEPTH - 1, Z_SPRING))
     z = (-DEPTH, Z_SPRING - GAP_Z)
     springs, posts = [], []
     for sgn in (1, -1):
@@ -128,9 +152,11 @@ def din_mount(shell):
                     block((xb, xb + SPRING_T), yy(9.5, 28.2), z)]
         posts.append(block((wall - 1, xb + SPRING_T), yy(8.9, 11), (-DEPTH, Z_SPRING + E)))
 
-    fixed = union(cut(slab, channel, relief, guide, pocket), *posts)
-    latch = union(slider, tab, *springs)
-    return fixed, latch
+    fixed = union(cut(slab, *(mirror_x(m, length) for m in (channel, relief, guide, pocket))),
+                  *(mirror_x(m, length) for m in posts))
+    latch = mirror_x(union(slider, tab, *springs), length)
+    ceiling = mirror_x(block((lo, hi), (-1, 64), (-E, SAG)), length)  # cut into the case floor
+    return fixed, latch, ceiling
 
 
 def board_clips(base):
@@ -156,9 +182,9 @@ def board_clips(base):
 
 def build():
     parts = load_parts()
-    fixed, latch = din_mount(parts[0])
+    fixed, latch, ceiling = din_mount(parts[0])
     # 0 shell; 11,12 far-end shelves; 17,18 Ethernet-end clips (2,3 ears and 19,20 old snaps dropped)
-    base = board_clips(union(*(parts[i] for i in (0, 11, 12, 17, 18)), fixed))
+    base = board_clips(cut(union(*(parts[i] for i in (0, 11, 12, 17, 18)), fixed), ceiling))
     return parts, union(base, latch), latch
 
 

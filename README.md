@@ -17,9 +17,14 @@ Two versions of the base are included, and both use the same lid:
 
 ![DIN rail version](stl/wesp32-case-din-preview.png)
 
-- **Mounting:** hook the Ethernet end under the bottom lip of the rail, then push
-  the top in until it clicks. To remove it, pull the tab on top upwards
-  (it has a slot for a screwdriver) and tilt the case off.
+- **Mounting:** hook the top of the case over the rail, then push the Ethernet
+  end in until it clicks. To remove it, pull the tab below the case down (it has a
+  slot for a screwdriver) and tilt the bottom off.
+- **Lines up with UniFi switches:** same way round as the
+  [UniFi DIN rail brackets](https://github.com/loe/unifi-din-rail-brackets)
+  (hook on top, latch and tab below, ports down). The top of the case is 30 mm
+  above the top edge of the rail, and the tab ends 60 mm below the rail centre,
+  level with the brackets' tabs.
 - **Fitting the board:** slide the Ethernet end in first at a slight angle
   (2-6 degrees), then press the other end down between the two snap clips.
 - **Printing:** 0.2 mm layers, floor down, no supports, no brim. The latch prints
@@ -27,18 +32,21 @@ Two versions of the base are included, and both use the same lid:
   springs and clips. About 1 h 30 min and 41 g of PETG on a Bambu H2D.
 - **Latch:** the rail spacing (35.5 mm channel, 1.4 mm lip slot, 1.8 mm latch
   reach, 0.8 mm clearance around moving parts) matches a DIN clip whose fit test
-  printed and latched well.
+  printed and latched well. The channel ceiling sits one layer (0.2 mm) higher,
+  because here the floor bridges the channel and sags; without it the first print
+  was a little tight on the rail.
 - **Board clips:** the original Ethernet-end slots had 0.1 mm of clearance and no
   room to tilt the board, so they snapped. They now have 0.3 mm plus a sloped
   lip, and the far-end clips are thinner and about twice as long.
-- The fit has been checked in simulation; the first print of this version is
-  under way. Clearances are constants at the top of `scripts/build_din_base.py`.
+- The first print (latch on top) latched and fitted the rail, a little tight. This
+  layout and the extra ceiling clearance have been checked in simulation and are
+  being printed. Clearances are constants at the top of `scripts/build_din_base.py`.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `stl/wesp32-case-base-din.stl` | DIN rail base (99 × 63 × 38 mm including the latch tab) |
+| `stl/wesp32-case-base-din.stl` | DIN rail base (108 × 63 × 38 mm including the latch tab) |
 | `scripts/build_din_base.py` | Generates the DIN rail base from the converted case |
 | `stl/wesp32-case-base.stl` | Base with screw-mount ears and board clips (122 × 63 × 32 mm) |
 | `stl/wesp32-case-lid.stl` | Lid with 4 snap clips (90 × 63 × 17 mm) |
