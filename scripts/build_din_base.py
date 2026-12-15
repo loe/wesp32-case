@@ -2,7 +2,7 @@
 """Build the DIN-rail version of the wESP32 case base.
 
 Reads stl/5657-wesp32-box.stl, writes stl/wesp32-case-base-din.stl and
-stl/wesp32-case-din-plate.3mf.
+stl/wesp32-case-din-plate.3mf (base + lid; 3MF files are git-ignored).
 
     pip install trimesh numpy scipy networkx shapely mapbox_earcut manifold3d lxml
     python scripts/build_din_base.py

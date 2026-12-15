@@ -3,7 +3,7 @@
 A 3D printable version of the wESP32 case design from the
 [wESP32 hardware page](https://wesp32.com/hardware/). The original SketchUp
 models were shared there by wESP32 customers; this repo converts them to
-print-ready STL and 3MF files.
+print-ready STL files.
 
 ![Preview](stl/wesp32-case-preview.png)
 
@@ -38,11 +38,8 @@ Two versions of the base are included, and both use the same lid:
 
 | File | What it is |
 |---|---|
-| `stl/wesp32-case-base-din.3mf` | Bambu Studio project for the DIN rail base (H2D, PETG, 0.2 mm, Textured PEI) |
-| `stl/wesp32-case-din-plate.3mf` | DIN rail base and lid on one plate |
 | `stl/wesp32-case-base-din.stl` | DIN rail base (99 × 63 × 38 mm including the latch tab) |
 | `scripts/build_din_base.py` | Generates the DIN rail base from the converted case |
-| `stl/wesp32-case-plate.3mf` | Wall-mount base and lid on one plate, ready to slice in Bambu Studio |
 | `stl/wesp32-case-base.stl` | Base with screw-mount ears and board clips (122 × 63 × 32 mm) |
 | `stl/wesp32-case-lid.stl` | Lid with 4 snap clips (90 × 63 × 17 mm) |
 | `stl/5657-wesp32-box.stl` | Full converted case assembly, including the board model |
@@ -56,6 +53,8 @@ Two versions of the base are included, and both use the same lid:
   flipped so its flat top sits on the bed.
 - No supports should be needed; the port openings in the base walls are short bridges.
 - Units are millimetres.
+- 3MF files (slicer projects and plates) are not kept in the repo: slicer
+  projects store account details. Open the STLs in your slicer instead.
 - If the lid is too tight or loose, scale
   it by about ±1% in the slicer.
 
